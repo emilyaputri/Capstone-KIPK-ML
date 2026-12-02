@@ -173,7 +173,7 @@ Alternatif: `GET /` atau `GET /docs`.
 |---|---|---|
 | Frontend (Vite) | https://kipk-frontend.vercel.app | `frontend/` |
 | API (FastAPI) | https://kipk-api.vercel.app | `backend/` |
-| Database | Supabase Postgres (pooler `aws-1-ap-northeast-1`) | — |
+| Database | Supabase Postgres (project `jytpgsrhutcxqbqgvrpe`, region Singapore) | — |
 
 Env vars (Vercel dashboard → Project → Settings → Environment Variables):
 
