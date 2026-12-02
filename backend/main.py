@@ -7,10 +7,13 @@ import os
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi import FastAPI, HTTPException, Depends, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+import traceback
 
 # JWT handling
 import hashlib
@@ -51,6 +54,33 @@ def on_startup():
         print("[OK] Database initialized")
     except Exception as e:
         print(f"[WARN] Database init gagal (DB akan dicoba ulang per-request): {e}")
+
+
+# Exception tak tertangani keluar DI LUAR CORSMiddleware (ServerErrorMiddleware)
+# sehingga browser melabelinya "CORS error". Handler ini memasang header CORS
+# secara manual + pesan yang jelas untuk client.
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    traceback.print_exc()
+    headers = {}
+    origin = request.headers.get("origin")
+    if origin:
+        headers = {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
+        }
+    if isinstance(exc, SQLAlchemyError):
+        return JSONResponse(
+            {"detail": "Database tidak tersedia. Silakan coba lagi nanti."},
+            status_code=503,
+            headers=headers,
+        )
+    return JSONResponse(
+        {"detail": "Terjadi kesalahan server."},
+        status_code=500,
+        headers=headers,
+    )
 
 
 # ========== Simple JWT Implementation ==========
