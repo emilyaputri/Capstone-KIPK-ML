@@ -43,8 +43,14 @@ app.add_middleware(
 # Initialize database on startup
 @app.on_event("startup")
 def on_startup():
-    init_db()
-    print("[OK] Database initialized")
+    # Jangan crash seluruh function jika DB tidak terjangkau (mis. Supabase
+    # paused) — API tetap melayani request & CORS tetap berjalan; endpoint
+    # yang butuh DB akan memberi 500 yang benar (dengan header CORS).
+    try:
+        init_db()
+        print("[OK] Database initialized")
+    except Exception as e:
+        print(f"[WARN] Database init gagal (DB akan dicoba ulang per-request): {e}")
 
 
 # ========== Simple JWT Implementation ==========
